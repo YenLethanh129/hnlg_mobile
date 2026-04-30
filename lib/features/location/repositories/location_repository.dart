@@ -6,8 +6,8 @@ import '../models/location_review.dart';
 import '../models/search_filters.dart';
 
 abstract class LocationRepository {
-  Future<List<String>> getParentCategories();
-  Future<List<String>> getCategoriesByParent(String parent);
+  Future<List<String>> getAttribute();
+  Future<List<String>> getCategoriesByAttribute(String parent);
 
   Future<List<LocationItem>> searchLocations({
     required LatLngBounds bounds,
@@ -29,23 +29,23 @@ class ApiLocationRepository implements LocationRepository {
   final Dio _dio;
 
   @override
-  Future<List<String>> getParentCategories() async {
-    print('[API] GET /api/categories/parents');
-    
-    final response = await _dio.get<List<dynamic>>('/api/categories/parents');
-    
-    print('[API] Response status: ${response.statusCode}');
-    print('[API] Response data: ${response.data}');
-    
-    final payload = response.data ?? const [];
-    return payload
+  Future<List<String>> getAttribute() async {
+    final data = [
+      'Food',
+      'Drink',
+      'Shopping',
+      'Chill',
+      'Spa'
+    ];
+
+    return data
         .map((item) => item.toString().trim().toLowerCase())
         .where((item) => item.isNotEmpty)
         .toList(growable: false);
   }
 
   @override
-  Future<List<String>> getCategoriesByParent(String parent) async {
+  Future<List<String>> getCategoriesByAttribute(String parent) async {
     final parentPath = parent.trim().toLowerCase();
     print('[API] GET /api/categories/$parentPath');
     
@@ -76,10 +76,10 @@ class ApiLocationRepository implements LocationRepository {
     if (filters.apiCategory != null) {
       final mappedCategory = _toApiCategory(
         filters.apiCategory!,
-        parentCategory: filters.parentCategoryKey,
+        attribute: filters.attribute,
       );
       if (mappedCategory != null) {
-        body['category'] = mappedCategory;
+        body['attribute'] = mappedCategory;
       }
     }
     if (filters.priceMinVnd != null) {
@@ -91,7 +91,7 @@ class ApiLocationRepository implements LocationRepository {
 
     print('[API] POST /api/locations/search');
     print('[API] Request body: $body');
-    print('[API] Filters: parent=${filters.parentCategoryKey}, category=${filters.category}, apiCategory=${filters.apiCategory}');
+    print('[API] Filters: parent=${filters.attribute}, attribute=${filters.category}, apiCategory=${filters.apiCategory}');
     
     final response =
         await _dio.post<List<dynamic>>('/api/locations/search', data: body);
@@ -142,28 +142,22 @@ class ApiLocationRepository implements LocationRepository {
     );
   }
 
-  String? _toApiCategory(String raw, {String? parentCategory}) {
+  String? _toApiCategory(String raw, {String? attribute}) {
     const allowed = {
-      'CHILL',
       'FOOD',
       'DRINK',
+      'CHILL',
       'SHOPPING',
       'SPA',
-      'HOTEL',
-      'BANH_MI',
-      'CA_PHE',
     };
 
     final normalized = _normalizeCategory(raw);
     const mapping = <String, String>{
       'food': 'FOOD',
       'drink': 'DRINK',
-      'hotel': 'HOTEL',
       'shopping': 'SHOPPING',
       'chill': 'CHILL',
       'spa': 'SPA',
-      'banhmi': 'BANH_MI',
-      'caphe': 'CA_PHE',
     };
 
     if (mapping.containsKey(normalized)) {
@@ -175,8 +169,8 @@ class ApiLocationRepository implements LocationRepository {
       return cleaned;
     }
 
-    if (parentCategory != null && parentCategory.trim().isNotEmpty) {
-      final parentMapped = _toApiCategory(parentCategory);
+    if (attribute != null && attribute.trim().isNotEmpty) {
+      final parentMapped = _toApiCategory(attribute);
       if (parentMapped != null) {
         return parentMapped;
       }

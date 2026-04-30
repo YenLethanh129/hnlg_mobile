@@ -117,7 +117,7 @@ class _FilterPanelState extends State<FilterPanel> {
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(
                       SearchFilters(
-                        parentCategoryKey: widget.initial.parentCategoryKey,
+                        attribute: widget.initial.attribute,
                       ),
                     ),
                     child: const Text('Reset'),
@@ -131,7 +131,7 @@ class _FilterPanelState extends State<FilterPanel> {
                       Navigator.of(context).pop(
                         SearchFilters(
                           query: _searchController.text.trim(),
-                          parentCategoryKey: widget.initial.parentCategoryKey,
+                          attribute: widget.initial.attribute,
                           category: _selectedCategory,
                           priceMinVnd: priceMin,
                           priceMaxVnd: priceMax,
@@ -150,7 +150,7 @@ class _FilterPanelState extends State<FilterPanel> {
   }
 
   List<String> _chipCategories() {
-    final parent = widget.initial.parentCategoryKey?.toLowerCase().trim();
+    final parent = widget.initial.attribute?.toLowerCase().trim();
     return widget.availableCategories
         .where((category) => category.toLowerCase().trim() != parent)
         .toList(growable: false);

@@ -94,7 +94,7 @@ class _MainMapScreenState extends State<MainMapScreen>
 
   Future<void> _applyInitialParentFilterIfReady() async {
     if (_didApplyInitialParentFilter) return;
-    final selectedParent = _viewController.selectedParentCategory;
+    final selectedParent = _viewController.attribute;
     final canReadCamera = _mapController.camera.zoom > 0;
     if (!canReadCamera || selectedParent == null) return;
     _didApplyInitialParentFilter = true;
@@ -199,7 +199,7 @@ class _MainMapScreenState extends State<MainMapScreen>
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('${item.category} • $formattedPrice'),
+                    Text('${item.attribute} • $formattedPrice'),
                     if ((item.description ?? '').trim().isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(item.description!.trim()),
@@ -421,7 +421,7 @@ class _MainMapScreenState extends State<MainMapScreen>
   }
 
   Future<void> _openFilters() async {
-    if (_viewController.selectedParentCategory == null) {
+    if (_viewController.attribute == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Category is loading. Please try again.')),
       );
@@ -433,7 +433,7 @@ class _MainMapScreenState extends State<MainMapScreen>
       isScrollControlled: true,
       builder: (_) => FilterPanel(
         initial: _viewController.filters,
-        availableCategories: _viewController.childCategories,
+        availableCategories: _viewController.categories,
       ),
     );
 
@@ -475,10 +475,10 @@ class _MainMapScreenState extends State<MainMapScreen>
     return Scaffold(
       bottomNavigationBar: _ParentCategoryBar(
         isLoading: _viewController.isCategoryLoading,
-        categories: _viewController.parentCategories,
-        selectedCategory: _viewController.selectedParentCategory,
+        attributes: _viewController.attributes,
+        selectedCategory: _viewController.attribute,
         onSelect: (parent) async {
-          if (parent == _viewController.selectedParentCategory) return;
+          if (parent == _viewController.attribute) return;
           await _viewController.selectParentCategory(
             parentCategory: parent,
             bounds: _mapController.camera.visibleBounds,
@@ -558,17 +558,13 @@ class _MainMapScreenState extends State<MainMapScreen>
                     final item = cluster.items.first;
                     return Marker(
                       point: cluster.center,
-                      width: 20,
-                      height: 20,
+                      width: 40,
+                      height: 40,
                       child: GestureDetector(
                         onTap: () => _openLocationDetails(item),
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: _locationImage(
-                            item,
-                            fit: BoxFit.contain,
-                          ),
+                        child: Image.asset(
+                          _fallbackIconAssetForLocation(item),
+                          fit: BoxFit.contain,
                         ),
                       ),
                     );
@@ -634,7 +630,7 @@ class _MainMapScreenState extends State<MainMapScreen>
               ),
             ),
           DraggableScrollableSheet(
-            initialChildSize: 0.18,
+            initialChildSize: 0.12,
             minChildSize: 0.12,
             maxChildSize: 0.92,
             builder: (context, scrollController) {
@@ -658,10 +654,6 @@ class _MainMapScreenState extends State<MainMapScreen>
                           borderRadius: BorderRadius.circular(100),
                         ),
                       ),
-                    ),
-                    const Text(
-                      'Nearby places',
-                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
                     Expanded(
@@ -687,7 +679,7 @@ class _MainMapScreenState extends State<MainMapScreen>
                             ),
                             title: Text(item.name),
                             subtitle: Text(
-                              '${item.category} • ${item.priceMinVnd} - ${item.priceMaxVnd} VND • ${meter}m',
+                              '${item.attribute} • ${item.priceMinVnd} - ${item.priceMaxVnd} VND • ${meter}m',
                             ),
                             trailing: const Icon(Icons.info_outline),
                             onTap: () => _openLocationDetails(item),
@@ -727,7 +719,7 @@ class _MainMapScreenState extends State<MainMapScreen>
   }
 
   String _fallbackIconAssetForLocation(LocationItem item) {
-    final parent = _parentCategoryFromRaw(item.category);
+    final parent = _parentCategoryFromRaw(item.attribute);
     return 'icon/$parent.png';
   }
 
@@ -736,31 +728,28 @@ class _MainMapScreenState extends State<MainMapScreen>
     if (value.contains('shopping')) return 'shopping';
     if (value.contains('spa')) return 'spa';
     if (value.contains('chill')) return 'chill';
-    if (value.contains('drink') ||
-        value.contains('ca_phe') ||
-        value.contains('cafe')) {
-      return 'drink';
-    }
-    return 'food';
+    if (value.contains('drink')) return 'drink';
+    if (value.contains('food')) return 'food';
+    return 'other';
   }
 }
 
 class _ParentCategoryBar extends StatelessWidget {
   const _ParentCategoryBar({
     required this.isLoading,
-    required this.categories,
+    required this.attributes,
     required this.selectedCategory,
     required this.onSelect,
   });
 
   final bool isLoading;
-  final List<String> categories;
+  final List<String> attributes;
   final String? selectedCategory;
   final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    if (categories.isEmpty) {
+    if (attributes.isEmpty) {
       if (isLoading) {
         return const SizedBox(
           height: 56,
@@ -769,15 +758,15 @@ class _ParentCategoryBar extends StatelessWidget {
       }
       return const SizedBox(
         height: 56,
-        child: Center(child: Text('No categories')),
+        child: Center(child: Text('Lỗi kết nối mạng!')),
       );
     }
 
     final selectedIndex = _resolveSelectedIndex();
     return NavigationBar(
       selectedIndex: selectedIndex,
-      onDestinationSelected: (index) => onSelect(categories[index]),
-      destinations: categories
+      onDestinationSelected: (index) => onSelect(attributes[index]),
+      destinations: attributes
           .map(
             (category) => NavigationDestination(
               icon: Icon(_categoryIcon(category, selected: false)),
@@ -791,7 +780,7 @@ class _ParentCategoryBar extends StatelessWidget {
 
   int _resolveSelectedIndex() {
     if (selectedCategory == null) return 0;
-    final found = categories.indexOf(selectedCategory!);
+    final found = attributes.indexOf(selectedCategory!);
     return found < 0 ? 0 : found;
   }
 
@@ -807,7 +796,6 @@ class _ParentCategoryBar extends StatelessWidget {
     if (value == 'shopping') return selected ? Icons.shopping_bag : Icons.shopping_bag_outlined;
     if (value == 'spa') return selected ? Icons.spa : Icons.spa_outlined;
     if (value == 'chill') return selected ? Icons.nightlife : Icons.nightlife_outlined;
-    if (value == 'hotel') return selected ? Icons.hotel : Icons.hotel_outlined;
     return selected ? Icons.category : Icons.category_outlined;
   }
 }

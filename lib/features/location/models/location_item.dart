@@ -4,7 +4,8 @@ class LocationItem {
   const LocationItem({
     required this.id,
     required this.name,
-    required this.category,
+    required this.attribute,
+    required this.categories,
     required this.priceMinVnd,
     required this.priceMaxVnd,
     required this.thumbnail,
@@ -19,7 +20,8 @@ class LocationItem {
 
   final int id;
   final String name;
-  final String category;
+  final String attribute;
+  final List<String> categories;
   final int priceMinVnd;
   final int priceMaxVnd;
   final String? thumbnail;
@@ -37,7 +39,8 @@ class LocationItem {
     return LocationItem(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: json['name']?.toString() ?? '',
-      category: json['category']?.toString() ?? '',
+      attribute: json['attribute']?.toString() ?? '',
+      categories: _parseCategories(json['categories']),
       priceMinVnd: (json['priceMinVnd'] as num?)?.toInt() ?? 0,
       priceMaxVnd: (json['priceMaxVnd'] as num?)?.toInt() ?? 0,
       thumbnail: json['thumbnail']?.toString(),
@@ -57,11 +60,23 @@ class LocationItem {
     );
   }
 
+  static List<String> _parseCategories(dynamic value) {
+    if (value == null) return [];
+    if (value is List) {
+      return value.map((e) => e.toString()).toList();
+    }
+    if (value is String && value.isNotEmpty) {
+      return [value];
+    }
+    return [];
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'name': name,
-      'category': category,
+      'attribute': attribute,
+      'categories': categories,
       'priceMinVnd': priceMinVnd,
       'priceMaxVnd': priceMaxVnd,
       'thumbnail': thumbnail,

@@ -32,9 +32,9 @@ class MapViewController extends ChangeNotifier {
   LatLng _userLocation = const LatLng(10.7769, 106.7009);
   List<LocationItem> _locations = const [];
   List<MapCluster> _clusters = const [];
-  List<String> _parentCategories = const [];
-  String? _selectedParentCategory;
-  List<String> _childCategories = const [];
+  String? _attribute;
+  List<String> _attributes = const [];
+  List<String> _categories = const [];
   bool _isCategoryLoading = true;
   bool _isLoading = false;
   bool _isMapReady = false;
@@ -46,9 +46,9 @@ class MapViewController extends ChangeNotifier {
   LatLng get userLocation => _userLocation;
   List<LocationItem> get locations => _locations;
   List<MapCluster> get clusters => _clusters;
-  List<String> get parentCategories => _parentCategories;
-  String? get selectedParentCategory => _selectedParentCategory;
-  List<String> get childCategories => _childCategories;
+  String? get attribute => _attribute;
+  List<String> get attributes => _attributes;
+  List<String> get categories => _categories;
   bool get isCategoryLoading => _isCategoryLoading;
   bool get isLoading => _isLoading;
 
@@ -58,9 +58,10 @@ class MapViewController extends ChangeNotifier {
     try {
       await _loadCategories();
     } on Exception {
-      _parentCategories = const [];
-      _selectedParentCategory = null;
-      _childCategories = const [];
+      _locations = const [];
+      _attribute = null;
+      _attributes = const [];
+      _categories = const [];
     } finally {
       _isCategoryLoading = false;
       notifyListeners();
@@ -89,7 +90,7 @@ class MapViewController extends ChangeNotifier {
     _isMapReady = true;
     _zoom = zoom;
     _lastBounds = bounds;
-    if (_filters.parentCategoryKey != null) {
+    if (_filters.attribute != null) {
       _fetch(bounds);
     }
   }
@@ -126,8 +127,8 @@ class MapViewController extends ChangeNotifier {
     required double zoom,
   }) async {
     final normalizedParent = parentCategory.trim().toLowerCase();
-    if (normalizedParent == _selectedParentCategory &&
-        _filters.parentCategoryKey == normalizedParent &&
+    if (normalizedParent == _attribute &&
+        _filters.attribute == normalizedParent &&
         _locations.isNotEmpty) {
       return;
     }
@@ -135,19 +136,19 @@ class MapViewController extends ChangeNotifier {
     _isCategoryLoading = true;
     notifyListeners();
 
-    _selectedParentCategory = normalizedParent;
+    _attribute = normalizedParent;
     _filters = SearchFilters(
       query: _filters.query,
-      parentCategoryKey: normalizedParent,
+      attribute: normalizedParent,
       category: null,
       priceMinVnd: _filters.priceMinVnd,
       priceMaxVnd: _filters.priceMaxVnd,
     );
     try {
-      _childCategories =
-          await _locationRepository.getCategoriesByParent(normalizedParent);
+      _categories =
+          await _locationRepository.getCategoriesByAttribute(normalizedParent);
     } on Exception {
-      _childCategories = const [];
+      _categories = const [];
     } finally {
       _isCategoryLoading = false;
     }
@@ -157,19 +158,19 @@ class MapViewController extends ChangeNotifier {
   }
 
   Future<void> _loadCategories() async {
-    final parents = await _locationRepository.getParentCategories();
-    _parentCategories = parents;
-    if (parents.isNotEmpty) {
-      _selectedParentCategory = parents.first;
+    final attrs = await _locationRepository.getAttribute();
+    _attributes = attrs;
+    if (attrs.isNotEmpty) {
+      _attribute = attrs.first;
       _filters = _filters.copyWith(
-        parentCategoryKey: _selectedParentCategory,
+        parentCategoryKey: _attribute,
         clearCategory: true,
       );
       try {
-        _childCategories =
-            await _locationRepository.getCategoriesByParent(_selectedParentCategory!);
+        _categories =
+            await _locationRepository.getCategoriesByAttribute(_attribute!);
       } on Exception {
-        _childCategories = const [];
+        _categories = const [];
       }
       
       // After loading categories, fetch locations if map is ready
@@ -193,9 +194,9 @@ class MapViewController extends ChangeNotifier {
         _processLocationsInIsolate,
         _LocationProcessInput(
           locations: fetched.map((item) => item.toJson()).toList(growable: false),
-          selectedParentCategory: _selectedParentCategory,
-          selectedChildCategory: _filters.category,
-          childCategories: _childCategories,
+          attribute: _attribute,
+          category: _filters.category,
+          categories: _categories,
           userLatitude: _userLocation.latitude,
           userLongitude: _userLocation.longitude,
           radiusMeters: _radiusMetersForZoom(_zoom),
@@ -241,24 +242,25 @@ class MapViewController extends ChangeNotifier {
   }
 
   bool _matchesCategory(LocationItem item) {
-    final selectedParent = _selectedParentCategory;
+    final selectedParent = _attribute;
     if (selectedParent == null || selectedParent.trim().isEmpty) return true;
 
-    final normalizedItem = _normalizeCategory(item.category);
+    final itemCategories = item.categories.map(_normalizeCategory).toSet();
     final selectedChild = _filters.category;
 
     if (selectedChild != null && selectedChild.trim().isNotEmpty) {
-      return normalizedItem == _normalizeCategory(selectedChild);
+      final normalizedChild = _normalizeCategory(selectedChild);
+      return itemCategories.contains(normalizedChild);
     }
 
-    if (_childCategories.isEmpty) {
-      return normalizedItem == _normalizeCategory(selectedParent);
+    if (_categories.isEmpty) {
+      return itemCategories.contains(_normalizeCategory(selectedParent));
     }
 
     final accepted =
-        _childCategories.map(_normalizeCategory).toSet();
+        _categories.map(_normalizeCategory).toSet();
     accepted.add(_normalizeCategory(selectedParent));
-    return accepted.contains(normalizedItem);
+    return itemCategories.any((cat) => accepted.contains(cat));
   }
 
   String _normalizeCategory(String raw) {
@@ -289,9 +291,9 @@ class MapViewController extends ChangeNotifier {
 class _LocationProcessInput {
   const _LocationProcessInput({
     required this.locations,
-    required this.selectedParentCategory,
-    required this.selectedChildCategory,
-    required this.childCategories,
+    required this.attribute,
+    required this.category,
+    required this.categories,
     required this.userLatitude,
     required this.userLongitude,
     required this.radiusMeters,
@@ -299,9 +301,9 @@ class _LocationProcessInput {
   });
 
   final List<Map<String, dynamic>> locations;
-  final String? selectedParentCategory;
-  final String? selectedChildCategory;
-  final List<String> childCategories;
+  final String? attribute;
+  final String? category;
+  final List<String> categories;
   final double userLatitude;
   final double userLongitude;
   final double radiusMeters;
@@ -401,9 +403,9 @@ const Map<String, String> _normalizeReplacements = {
 };
 
 _LocationProcessOutput _processLocationsInIsolate(_LocationProcessInput input) {
-  final selectedParent = input.selectedParentCategory?.trim();
-  final selectedChild = input.selectedChildCategory?.trim();
-  final accepted = input.childCategories.map(_normalizeCategoryStatic).toSet();
+  final selectedParent = input.attribute?.trim();
+  final selectedChild = input.category?.trim();
+  final accepted = input.categories.map(_normalizeCategoryStatic).toSet();
   if (selectedParent != null && selectedParent.isNotEmpty) {
     accepted.add(_normalizeCategoryStatic(selectedParent));
   }
@@ -412,15 +414,23 @@ _LocationProcessOutput _processLocationsInIsolate(_LocationProcessInput input) {
     if (selectedParent == null || selectedParent.isEmpty) {
       return true;
     }
-    final rawCategory = item['category']?.toString() ?? '';
-    final normalizedItem = _normalizeCategoryStatic(rawCategory);
+    final itemAttribute = _normalizeCategoryStatic(item['attribute']?.toString() ?? '');
+    if (itemAttribute == selectedParent) {
+      return true;
+    }
+    final categoriesList = item['categories'] as List?;
+    final itemCategories = categoriesList
+            ?.map((e) => _normalizeCategoryStatic(e.toString()))
+            .toSet() ??
+        <String>{};
     if (selectedChild != null && selectedChild.isNotEmpty) {
-      return normalizedItem == _normalizeCategoryStatic(selectedChild);
+      final normalizedChild = _normalizeCategoryStatic(selectedChild);
+      return itemCategories.contains(normalizedChild);
     }
     if (accepted.isEmpty) {
-      return normalizedItem == _normalizeCategoryStatic(selectedParent);
+      return itemCategories.contains(_normalizeCategoryStatic(selectedParent));
     }
-    return accepted.contains(normalizedItem);
+    return itemCategories.any((cat) => accepted.contains(cat));
   }
 
   final filtered = input.locations.where((item) {

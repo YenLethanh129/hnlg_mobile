@@ -1,14 +1,14 @@
 class SearchFilters {
   const SearchFilters({
     this.query = '',
-    this.parentCategoryKey,
+    this.attribute,
     this.category,
     this.priceMinVnd,
     this.priceMaxVnd,
   });
 
   final String query;
-  final String? parentCategoryKey;
+  final String? attribute;
   final String? category;
   final int? priceMinVnd;
   final int? priceMaxVnd;
@@ -17,7 +17,7 @@ class SearchFilters {
     if (category != null && category!.trim().isNotEmpty) {
       return category;
     }
-    return parentCategoryKey;
+    return attribute;
   }
 
   static const SearchFilters empty = SearchFilters();
@@ -32,7 +32,7 @@ class SearchFilters {
   }) {
     return SearchFilters(
       query: query ?? this.query,
-      parentCategoryKey: parentCategoryKey ?? this.parentCategoryKey,
+      attribute: parentCategoryKey ?? this.attribute,
       category: clearCategory ? null : (category ?? this.category),
       priceMinVnd: priceMinVnd ?? this.priceMinVnd,
       priceMaxVnd: priceMaxVnd ?? this.priceMaxVnd,
