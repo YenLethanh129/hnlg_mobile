@@ -1,0 +1,18 @@
+E/flutter (21406): The status code of 401 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+E/flutter (21406): Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+E/flutter (21406): In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+E/flutter (21406): 
+E/flutter (21406): #0      DioMixin.fetch (package:dio/src/dio_mixin.dart:523:7)
+E/flutter (21406): <asynchronous suspension>
+E/flutter (21406): #1      ApiLocationRepository.searchLocations (package:hom_nay_an_gi_mobile/features/location/repositories/location_repository.dart:61:9)
+E/flutter (21406): <asynchronous suspension>
+E/flutter (21406): #2      MapViewController._fetch (package:hom_nay_an_gi_mobile/features/location/controllers/map_view_controller.dart:168:23)
+E/flutter (21406): <asynchronous suspension>
+E/flutter (21406): #3      MapViewController.selectParentCategory (package:hom_nay_an_gi_mobile/features/location/controllers/map_view_controller.dart:142:5)
+E/flutter (21406): <asynchronous suspension>
+E/flutter (21406): #4      _MainMapScreenState.build.<anonymous closure> (package:hom_nay_an_gi_mobile/features/location/views/main_map_screen.dart:235:11)
+E/flutter (21406): <asynchronous suspension>
+E/flutter (21406):
+
+# API
+2026-04-28T23:03:49.725+07:00  WARN 22776 --- [nio-8080-exec-1] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Cannot deserialize value of type `com.servicehnag.api_hnag.entity.Category` from String "drink": not one of the values accepted for Enum class: [BANH_MI, CHILL, SHOPPING, CA_PHE, FOOD, SPA, DRINK, HOTEL]]
